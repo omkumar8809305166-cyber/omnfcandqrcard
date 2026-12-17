@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFC & QR Review Card Template Studio</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 20px;
+            color: #1f2937;
+        }
+        .wrapper {
+            max-width: 1050px;
+            margin: auto;
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+        }
+        h1 { margin: 0 0 6px 0; font-size: 24px; color: #111827; }
+        .sub { margin: 0 0 20px 0; color: #6b7280; font-size: 14px; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 24px;
+            align-items: start;
+        }
+        @media (max-width: 820px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        label {
+            display: block;
+            margin-top: 12px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        input, select {
+            width: 100%;
+            padding: 9px 11px;
+            margin-top: 5px;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        input[type="color"] {
+            height: 40px;
+            padding: 3px;
+            cursor: pointer;
+        }
+        .preview-panel {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: center;
+        }
+        canvas#cardCanvas {
+            width: 100%;
+            max-width: 520px;
+            height: auto;
+            border-radius: 14px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.14);
+            background: #fff;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 14px;
+        }
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .btn-blue { background: #1a73e8; color: #fff; }
+        .btn-dark { background: #111827; color: #fff; }
+        .btn-green { background: #059669; color: #fff; }
+        .meta-box {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #374151;
+            word-break: break-all;
+        }
+        .status-msg {
+            margin-top: 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        #qr-hidden { display: none; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 28px;
+        }
+        th, td {
+            border: 1px solid #e5e7eb;
+            padding: 9px 10px;
+            text-align: left;
+            font-size: 13px;
+        }
+        th { background: #f3f4f6; }
+        .dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <h1>Google Review Card Template Studio</h1>
+    <p class="sub">Apna template khud edit karein, dynamic link + QR ke saath card PNG download karein, aur NFC card write karein.</p>
+
+    <div class="grid">
+        <div>
+            <label for="shop_name">Shop / Brand Name</label>
+            <input type="text" id="shop_name" value="K K Khad Bhandar" oninput="onInputChange()">
+
+            <label for="tagline">Card Message / Tagline (Editable)</label>
+            <input type="text" id="tagline" value="Loved our service? Tap or Scan to rate us!" oninput="renderCardTemplate()">
+
+            <label for="review_url">Google Review Link</label>
+            <input type="url" id="review_url" placeholder="https://g.page/r/..." oninput="onInputChange()">
+
+            <div class="row-2">
+                <div>
+                    <label for="theme_color">Theme Color</label>
+                    <input type="color" id="theme_color" value="#1a73e8" oninput="renderCardTemplate()">
+                </div>
+                <div>
+                    <label for="card_style">Template Style</label>
+                    <select id="card_style" onchange="renderCardTemplate()">
+                        <option value="modern_dark">Modern Dark</option>
+                        <option value="clean_light">Clean Light</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-group" style="justify-content: flex-start; margin-top: 18px;">
+                <button type="button" class="btn-blue" onclick="saveAndCreateDynamicLink()">Save &amp; Generate Dynamic Link</button>
+            </div>
+            <div id="save-status" class="status-msg" style="color: #1a73e8;"></div>
+        </div>
+
+        <div class="preview-panel">
+            <canvas id="cardCanvas" width="800" height="480"></canvas>
+            <div id="qr-hidden"></div>
+
+            <div class="meta-box">
+                <div><strong>Active QR / NFC Target:</strong> <span id="target-display">Enter review link to preview QR</span></div>
+                <div id="nfc-status" class="status-msg" style="color: #047857;"></div>
+            </div>
+
+            <div class="btn-group">
+                <button type="button" class="btn-dark" onclick="downloadCardPNG()">Download Card PNG</button>
+                <button type="button" class="btn-green" onclick="writeNFC()">Write to NFC Card</button>
+            </div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Shop Name</th>
+                <th>Tagline</th>
+                <th>Theme</th>
+                <th>Dynamic Link</th>
+                <th>Scans / Taps</th>
+            </tr>
+        </thead>
+        <tbody id="cards-tbody">
+            {% for card in cards %}
+            <tr>
+                <td><strong>{{ card.shop_name }}</strong></td>
+                <td>{{ card.tagline }}</td>
+                <td><span class="dot" style="background: {{ card.theme_color }};"></span>{{ card.theme_color }}</td>
+                <td><a href="/r/{{ card.slug }}" target="_blank">/r/{{ card.slug }}</a></td>
+                <td>{{ card.scans }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align:center;">Abhi koi card save nahi hua hai.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    let savedDynamicUrl = "";
+
+    function onInputChange() {
+        savedDynamicUrl = "";
+        renderCardTemplate();
+    }
+
+    function getCurrentTargetUrl() {
+        if (savedDynamicUrl) return savedDynamicUrl;
+        const rawUrl = document.getElementById('review_url').value.trim();
+        return rawUrl || "https://g.page/r/example-review";
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function renderCardTemplate() {
+        const shopName = document.getElementById('shop_name').value.trim() || "Your Business Name";
+        const tagline = document.getElementById('tagline').value.trim() || "Tap or Scan to Review us on Google";
+        const themeColor = document.getElementById('theme_color').value || "#1a73e8";
+        const styleMode = document.getElementById('card_style').value;
+        const targetUrl = getCurrentTargetUrl();
+
+        document.getElementById('target-display').innerText = targetUrl;
+
+        const qrHolder = document.getElementById('qr-hidden');
+        qrHolder.innerHTML = "";
+        new QRCode(qrHolder, {
+            text: targetUrl,
+            width: 220,
+            height: 220,
+            correctLevel: QRCode.CorrectLevel.M
+        });
+
+        const canvas = document.getElementById('cardCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const isDark = styleMode === 'modern_dark';
+        const bgMain = isDark ? '#111827' : '#ffffff';
+        const textPrimary = isDark ? '#ffffff' : '#111827';
+        const textMuted = isDark ? '#d1d5db' : '#4b5563';
+
+        ctx.fillStyle = bgMain;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = themeColor;
+        ctx.fillRect(0, 0, w, 22);
+
+        ctx.save();
+        ctx.globalAlpha = 0.12;
+        ctx.fillStyle = themeColor;
+        ctx.beginPath();
+        ctx.arc(w - 130, h / 2, 190, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = themeColor;
+        drawRoundRect(ctx, 48, 52, 235, 34, 17);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px Segoe UI, Arial, sans-serif';
+        ctx.fillText('GOOGLE REVIEW  •  NFC READY', 64, 74);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '28px Segoe UI, Arial, sans-serif';
+        ctx.fillText('★ ★ ★ ★ ★', 48, 132);
+
+        ctx.fillStyle = textPrimary;
+        ctx.font = 'bold 42px Segoe UI, Arial, sans-serif';
+        ctx.fillText(shopName.slice(0, 24), 48, 192);
+
+        ctx.fillStyle = textMuted;
+        ctx.font = '22px Segoe UI, Arial, sans-serif';
+        ctx.fillText(tagline.slice(0, 44), 48, 242);
+
+        ctx.fillStyle = themeColor;
+        ctx.font = 'bold 18px Segoe UI, Arial, sans-serif';
+        ctx.fillText('Hold phone near card or scan QR code', 48, h - 52);
+
+        const qrBoxSize = 210;
+        const qrBoxX = w - qrBoxSize - 52;
+        const qrBoxY = (h - qrBoxSize) / 2;
+
+        ctx.fillStyle = '#ffffff';
+        drawRoundRect(ctx, qrBoxX - 12, qrBoxY - 12, qrBoxSize + 24, qrBoxSize + 24, 16);
+        ctx.fill();
+        ctx.strokeStyle = themeColor;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        const qrImg = qrHolder.querySelector('img');
+        const qrCanvas = qrHolder.querySelector('canvas');
+
+        const drawQrNow = () => {
+            if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
+                ctx.drawImage(qrImg, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+            } else if (qrCanvas) {
+                ctx.drawImage(qrCanvas, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+            }
+        };
+
+        if (qrImg) {
+            qrImg.onload = drawQrNow;
+        }
+        drawQrNow();
+    }
+
+    function renderCardsTable(cards) {
+        const tbody = document.getElementById('cards-tbody');
+        if (!cards || cards.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Abhi koi card save nahi hua hai.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = cards.map(c => `
+            <tr>
+                <td><strong>${escapeHtml(c.shop_name)}</strong></td>
+                <td>${escapeHtml(c.tagline)}</td>
+                <td><span class="dot" style="background: ${escapeHtml(c.theme_color)};"></span>${escapeHtml(c.theme_color)}</td>
+                <td><a href="/r/${escapeURIComponent(c.slug)}" target="_blank">/r/${escapeHtml(c.slug)}</a></td>
+                <td>${Number(c.scans) || 0}</td>
+            </tr>
+        `).join('');
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    async function saveAndCreateDynamicLink() {
+        const statusEl = document.getElementById('save-status');
+        if (window.location.protocol === 'file:') {
+            statusEl.style.color = '#dc2626';
+            statusEl.innerText = "Error: File direct khuli hai. Kripya terminal mein 'python app.py' chala kar http://127.0.0.1:5000 open karein.";
+            return;
+        }
+
+        const shop_name = document.getElementById('shop_name').value.trim();
+        const tagline = document.getElementById('tagline').value.trim();
+        const theme_color = document.getElementById('theme_color').value;
+        const review_url = document.getElementById('review_url').value.trim();
+
+        if (!shop_name || !review_url) {
+            statusEl.style.color = '#dc2626';
+            statusEl.innerText = "Kripya Shop Name aur Google Review Link dono bharein.";
+            return;
+        }
+
+        try {
+            statusEl.style.color = '#1a73e8';
+            statusEl.innerText = "Saving...";
+
+            const res = await fetch('/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ shop_name, tagline, theme_color, review_url })
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                savedDynamicUrl = data.dynamic_url;
+                renderCardTemplate();
+                renderCardsTable(data.cards);
+                statusEl.style.color = '#059669';
+                statusEl.innerText = "Saved! Dynamic Link: " + savedDynamicUrl;
+            } else {
+                statusEl.style.color = '#dc2626';
+                statusEl.innerText = data.error || "Error saving card.";
+            }
+        } catch (err) {
+            statusEl.style.color = '#dc2626';
+            statusEl.innerText = "Server error: " + err.message;
+        }
+    }
+
+    function downloadCardPNG() {
+        renderCardTemplate();
+        const canvas = document.getElementById('cardCanvas');
+        const shopSlug = (document.getElementById('shop_name').value.trim() || 'review-card')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-');
+        const link = document.createElement('a');
+        link.download = `${shopSlug}-google-review-card.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    async function writeNFC() {
+        const statusEl = document.getElementById('nfc-status');
+        const targetUrl = getCurrentTargetUrl();
+
+        if (!savedDynamicUrl) {
+            statusEl.style.color = '#b45309';
+            statusEl.innerText = "Note: Pehle 'Save & Generate Dynamic Link' dabayein taaki trackable link write ho.";
+        }
+
+        if ('NDEFReader' in window) {
+            try {
+                statusEl.style.color = '#047857';
+                statusEl.innerText = "Blank NFC card phone ke peeche touch karein...";
+                const ndef = new NDEFReader();
+                await ndef.write({
+                    records: [{ recordType: "url", data: targetUrl }]
+                });
+                statusEl.style.color = '#047857';
+                statusEl.innerText = "Success! NFC card par link write ho gaya.";
+            } catch (error) {
+                statusEl.style.color = '#dc2626';
+                statusEl.innerText = "NFC Error: " + error.message;
+            }
+        } else {
+            statusEl.style.color = '#374151';
+            statusEl.innerText = "Web NFC sirf Android Chrome par HTTPS ke saath kaam karta hai. PC/iPhone ke liye NFC Tools app use karein.";
+        }
+    }
+
+    window.onload = renderCardTemplate;
+</script>
+
+</body>
+</html>
